@@ -1,8 +1,10 @@
-const CACHE_NAME = "tech-zone-pwa-v9";
+const CACHE_NAME = "tech-zone-pwa-v11";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./admin.html",
+  "./supabase-config.js",
+  "./supabase-client.js",
   "./manifest.webmanifest",
   "./icon.svg"
 ];
@@ -27,6 +29,7 @@ self.addEventListener("activate", event => {
 
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
+  if (new URL(event.request.url).origin !== self.location.origin) return;
 
   const acceptsHtml = event.request.headers.get("accept")?.includes("text/html");
   if (acceptsHtml) {

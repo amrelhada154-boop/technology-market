@@ -184,6 +184,8 @@
     .product-card:hover .product-image img { transform: scale(1.05); }
     .badge { position: absolute; top: 12px; right: 12px; padding: 4px 10px; border-radius: 20px; background: #326ee4; font-size: 10px; font-weight: 800; }
     .badge.sale { background: #ad4f70; }
+    .availability-badge { position:absolute; top:12px; left:12px; padding:4px 10px; border-radius:20px; background:rgba(51,181,125,.9); color:#071a12; font-size:10px; font-weight:800; }
+    .availability-badge.unavailable { background:rgba(209,75,91,.94); color:white; }
     .product-info { padding: 15px; }
     .product-category { color: #8d9bb1; font-size: 10px; font-weight: 700; }
     .product-info h3 { min-height: 47px; margin: 5px 0 8px; font-size: 14px; line-height: 1.65; }
@@ -195,6 +197,7 @@
     .old-price { margin-right: 5px; color: #8792a4; font-size: 10px; font-weight: 500; text-decoration: line-through; }
     .add-button { width: 39px; height: 39px; flex: 0 0 auto; border: 1px solid rgba(77,141,255,.35); border-radius: 11px; background: rgba(77,141,255,.13); color: #9fc1ff; cursor: pointer; font-size: 21px; }
     .add-button:hover { background: var(--blue); color: white; }
+    .add-button:disabled, .detail-add:disabled { opacity:.5; cursor:not-allowed; }
     .empty-state { grid-column: 1/-1; padding: 38px; text-align: center; color: var(--muted); }
     .catalog { margin-bottom: 83px; }
     .management {
@@ -309,6 +312,14 @@
     .checkout-message { margin: 0 0 13px; padding: 10px 12px; border: 1px solid rgba(255,185,91,.25); border-radius: 10px; background: rgba(255,185,91,.08); color: #ffd28b; font-size: 12px; }
     .checkout-actions { display: flex; gap: 10px; }
     .checkout-actions button { flex: 1; }
+    .tracking-section { margin: 0 auto 75px; padding: 25px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); }
+    .tracking-section h2 { margin: 0 0 6px; font-size: 22px; }
+    .tracking-description { margin: 0 0 18px; color: var(--muted); font-size: 12px; }
+    .tracking-form { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 12px; }
+    .tracking-result { margin-top: 16px; padding: 15px; border: 1px solid var(--line); border-radius: 12px; background: rgba(8,13,24,.55); }
+    .tracking-result p { margin: 5px 0; }
+    .saved-tracking-orders { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .saved-tracking-orders button { padding: 8px 12px; border: 1px solid var(--line); border-radius: 9px; background: #0e1523; color: var(--text); cursor: pointer; }
     .product-detail-overlay {
       position: fixed; z-index: 62; inset: 0; display: grid; place-items: center; padding: 20px;
       background: rgba(0,0,0,.72); opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s;
@@ -344,6 +355,8 @@
     .detail-thumbnail img { width: 100%; height: 100%; display: block; border-radius: 6px; object-fit: cover; }
     .detail-badge { display: inline-block; padding: 4px 11px; border-radius: 20px; background: #326ee4; font-size: 11px; font-weight: 800; }
     .detail-category { display: block; margin-top: 12px; color: #9eacc1; font-size: 12px; }
+    .detail-availability { display:block; margin-top:6px; color:var(--green); font-size:12px; font-weight:800; }
+    .detail-availability.unavailable { color:#ff8996; }
     .detail-info h2 { margin: 6px 0 10px; font-size: 24px; line-height: 1.5; }
     .detail-description { margin: 17px 0; color: #b0bdcf; font-size: 14px; white-space: pre-line; }
     .detail-prices { display: flex; align-items: baseline; gap: 10px; margin-bottom: 18px; }
@@ -430,6 +443,8 @@
       .checkout-summary { order: 2; }
       .checkout-heading h2 { font-size: 20px; }
       .checkout-actions { flex-direction: column; }
+      .tracking-form { grid-template-columns: 1fr; }
+      .tracking-section { padding: 17px; }
       .promo { align-items: start; flex-direction: column; margin-bottom: 55px; padding: 25px 21px; }
       .promo h2 { font-size: 20px; }
       .footer-main { grid-template-columns: 1fr 1fr; gap: 24px; }
@@ -452,6 +467,7 @@
         <a href="#">الرئيسية</a>
         <a href="#products">المنتجات</a>
         <a href="#offers">العروض</a>
+        <a href="#orderTracking">متابعة الطلب</a>
         <a href="#contact">تواصل معنا</a>
         <a href="admin.html">لوحة الإدارة</a>
       </nav>
@@ -496,6 +512,25 @@
     <section class="container promo" id="offers">
       <div><span class="section-kicker">عرض لفترة محدودة</span><h2>جهّز مكتبك ووفّر أكثر</h2><p>اكتشف العروض المميزة على أجهزة الكمبيوتر والإكسسوارات.</p></div>
       <a class="primary-button" href="#products">تصفّح العروض <span aria-hidden="true">←</span></a>
+    </section>
+    <section class="container tracking-section" id="orderTracking" aria-labelledby="trackingTitle">
+      <h2 id="trackingTitle">متابعة الطلب</h2>
+      <p class="tracking-description">أدخل رقم الطلب ورمز المتابعة الذي يظهران بعد إتمام الطلب لمعرفة حالته أو إلغائه قبل الشحن.</p>
+      <form class="tracking-form" id="orderTrackingForm">
+        <label class="checkout-field" for="trackingOrderId">رقم الطلب
+          <input class="checkout-input" id="trackingOrderId" required autocomplete="off">
+        </label>
+        <label class="checkout-field" for="trackingToken">رمز المتابعة
+          <input class="checkout-input" id="trackingToken" required autocomplete="off">
+        </label>
+        <button class="primary-button" type="submit">عرض الحالة</button>
+      </form>
+      <div class="saved-tracking-orders" id="savedTrackingOrders"></div>
+      <div class="tracking-result" id="trackingResult" aria-live="polite" hidden>
+        <strong id="trackingStatus"></strong>
+        <p id="trackingOrderSummary"></p>
+        <button class="secondary-button" id="cancelTrackedOrder" type="button" hidden>إلغاء الطلب</button>
+      </div>
     </section>
   </main>
 
@@ -561,12 +596,13 @@
               <select class="checkout-input" id="paymentMethod" name="paymentMethod" required>
                 <option value="" selected disabled>اختر طريقة الدفع</option>
                 <option value="wallet">محفظة إلكترونية</option>
-                <option value="cod">الدفع عند الاستلام</option>
+                <option value="cod">الدفع عند الاستلام (تحويل الشحن مقدمًا)</option>
               </select>
             </label>
             <div class="checkout-field full-width" id="paymentDetails" hidden>
               <strong id="paymentDestinationTitle"></strong>
               <span id="paymentDestination" style="color:#aeb9ca"></span>
+              <span id="codPaymentInstructions" hidden>حوّل رسوم الشحن فقط أولًا، ثم أرفق صورة الإيصال وأرسلها عبر واتساب عند تأكيد الطلب.</span>
             </div>
             <label class="checkout-field full-width" for="paymentReference" id="paymentReferenceField" hidden>رقم التحويل أو رقم مرجع الإيصال
               <input class="checkout-input" id="paymentReference" name="paymentReference" type="text" maxlength="100" placeholder="أدخل رقم العملية أو رقم المرجع">
@@ -579,10 +615,11 @@
             <div class="checkout-summary-total"><span>الإجمالي</span><span id="checkoutSummaryTotal"></span></div>
           </aside>
         </div>
-        <p class="checkout-note">سيتم حفظ الطلب وإظهاره في قسم الطلبات بلوحة إدارة المتجر.</p>
+        <p class="checkout-note" id="checkoutNote">بعد التسجيل سيظهر رقم ورمز متابعة الطلب.</p>
         <p class="checkout-message" id="checkoutMessage" role="status" aria-live="polite" hidden></p>
+        <a class="secondary-button" id="whatsappOrderLink" target="_blank" rel="noopener noreferrer" hidden>فتح واتساب وإرسال الإيصال</a>
         <div class="checkout-actions">
-          <button class="primary-button" type="submit">تأكيد الطلب</button>
+          <button class="primary-button" id="submitOrderButton" type="submit">تأكيد الطلب</button>
           <button class="secondary-button" id="cancelCheckout" type="button">العودة إلى السلة</button>
         </div>
       </form>
@@ -603,6 +640,7 @@
         <div class="detail-info">
           <span class="detail-badge" id="detailBadge"></span>
           <span class="detail-category" id="detailCategory"></span>
+          <span class="detail-availability" id="detailAvailability"></span>
           <h2 id="detailTitle"></h2>
           <div class="rating" id="detailRating"></div>
           <p class="detail-description" id="detailDescription"></p>
@@ -617,6 +655,8 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="supabase-config.js"></script>
+  <script src="supabase-client.js"></script>
   <script>
     const defaultProducts = [
       { id: 1, name: "لابتوب ASUS TUF Gaming F15", category: "لابتوبات", price: 38999, oldPrice: 42999, badge: "خصم 9%", rating: "4.9", image: "photo- laptop", description: "لابتوب ألعاب من سلسلة ASUS TUF Gaming F15. تواصل مع المتجر لمعرفة تكوين المعالج والذاكرة والتخزين المتاح." },
@@ -644,11 +684,15 @@
       contactText: "أضف رقم الهاتف أو واتساب المتجر هنا",
       instapayAddress: "",
       walletNumber: "",
-      shippingFee: 0
+      shippingFee: 0,
+      shippingFees: {}
     };
     const storageKey = "techzone-store-catalog-v1";
+    const trackingStorageKey = "techzone-order-tracking-v1";
+    const codTransferPhone = "01203345482";
     const cart = new Map();
     let activeCategory = "الكل";
+    let activeTrackingCredentials = null;
     const productGrid = document.getElementById("productGrid");
     const categoryList = document.getElementById("categoryList");
     const currency = amount => `${amount.toLocaleString("ar-EG")} ج.م`;
@@ -778,6 +822,7 @@
           <div class="product-image">
             <img src="${escapeHtml(productImageUrl(productImages(product)[0]))}" alt="${escapeHtml(product.name)}" loading="lazy">
             <span class="badge ${product.oldPrice ? "sale" : ""}">${escapeHtml(product.badge)}</span>
+            <span class="availability-badge ${product.available === false ? "unavailable" : ""}">${product.available === false ? "غير متوفر" : "متوفر"}</span>
           </div>
           <div class="product-info">
             <span class="product-category">${escapeHtml(product.category)}</span>
@@ -785,7 +830,7 @@
             <div class="rating" aria-label="التقييم ${escapeHtml(product.rating)} من 5">★★★★★ <span>${escapeHtml(product.rating)}</span></div>
             <div class="product-bottom">
               <div class="price">${currency(product.price)}${product.oldPrice ? `<span class="old-price">${currency(product.oldPrice)}</span>` : ""}</div>
-              <button class="add-button" type="button" data-add="${product.id}" aria-label="أضف ${escapeHtml(product.name)} إلى السلة">+</button>
+              <button class="add-button" type="button" data-add="${product.id}" aria-label="${product.available === false ? "غير متوفر" : `أضف ${escapeHtml(product.name)} إلى السلة`}" ${product.available === false ? "disabled" : ""}>${product.available === false ? "×" : "+"}</button>
             </div>
           </div>
         </article>`).join("");
@@ -794,6 +839,10 @@
     function addProductToCart(id) {
         const product = products.find(item => item.id === id);
         if (!product) return;
+        if (product.available === false) {
+          showToast("هذا المنتج غير متوفر حاليًا");
+          return;
+        }
         cart.set(id, (cart.get(id) || 0) + 1);
         renderCart();
         showToast("تمت إضافة المنتج إلى سلتك");
@@ -887,6 +936,9 @@
       lastFocusedProduct = card;
       document.getElementById("detailBadge").textContent = product.badge;
       document.getElementById("detailCategory").textContent = `القسم: ${product.category}`;
+      const availability = document.getElementById("detailAvailability");
+      availability.textContent = product.available === false ? "غير متوفر حاليًا" : "متوفر";
+      availability.classList.toggle("unavailable", product.available === false);
       document.getElementById("detailTitle").textContent = product.name;
       selectedDetailImages = productImages(product);
       renderDetailImage(0);
@@ -894,6 +946,9 @@
       document.getElementById("detailDescription").textContent = product.description ||
         `${product.name} من قسم ${product.category}. تواصل مع المتجر لمعرفة المواصفات والتوفر.`;
       document.getElementById("detailPrice").textContent = currency(product.price);
+      const detailAddButton = document.getElementById("detailAdd");
+      detailAddButton.disabled = product.available === false;
+      detailAddButton.textContent = product.available === false ? "غير متوفر" : "أضف إلى السلة";
       const oldPrice = document.getElementById("detailOldPrice");
       oldPrice.textContent = product.oldPrice ? currency(product.oldPrice) : "";
       oldPrice.hidden = !product.oldPrice;
@@ -929,20 +984,95 @@
       const subtotal = entries.reduce((sum, [id, quantity]) =>
         sum + products.find(product => product.id === id).price * quantity, 0
       );
-      const shippingFee = entries.length ? Math.max(0, Number(settings.shippingFee) || 0) : 0;
-      document.getElementById("checkoutShipping").textContent = currency(shippingFee);
+      const governorate = document.getElementById("customerGovernorate").value;
+      const shippingFee = entries.length && governorate ? getShippingFee(governorate) : 0;
+      document.getElementById("checkoutShipping").textContent = governorate ? currency(shippingFee) : "اختر المحافظة";
       document.getElementById("checkoutSummaryTotal").textContent = currency(subtotal + shippingFee);
+      if (document.getElementById("paymentMethod").value === "cod") updateCodPaymentInfo();
+    }
+
+    function getShippingFee(governorate) {
+      const shippingFees = settings.shippingFees && typeof settings.shippingFees === "object"
+        ? settings.shippingFees
+        : {};
+      const fee = Object.prototype.hasOwnProperty.call(shippingFees, governorate)
+        ? shippingFees[governorate]
+        : settings.shippingFee;
+      return Math.max(0, Number(fee) || 0);
+    }
+
+    function updateCodPaymentInfo() {
+      const governorate = document.getElementById("customerGovernorate").value;
+      const amount = governorate ? currency(getShippingFee(governorate)) : "اختر المحافظة لعرض المبلغ";
+      document.getElementById("paymentDestination").textContent = `${codTransferPhone} — ${amount}`;
+    }
+
+    function savedTrackingOrders() {
+      try {
+        const orders = JSON.parse(localStorage.getItem(trackingStorageKey) || "[]");
+        return Array.isArray(orders) ? orders : [];
+      } catch (error) {
+        console.error("Could not read saved tracking credentials.", error);
+        return [];
+      }
+    }
+
+    function rememberTrackingOrder(orderId, trackingToken) {
+      const orders = savedTrackingOrders().filter(order => order.orderId !== orderId);
+      orders.unshift({orderId, trackingToken});
+      localStorage.setItem(trackingStorageKey, JSON.stringify(orders.slice(0, 20)));
+    }
+
+    function renderSavedTrackingOrders() {
+      const orders = savedTrackingOrders();
+      document.getElementById("savedTrackingOrders").innerHTML = orders.map(order =>
+        `<button type="button" data-saved-order="${escapeHtml(order.orderId)}">طلب ${escapeHtml(order.orderId)}</button>`
+      ).join("");
+    }
+
+    async function trackCustomerOrder(orderId, trackingToken) {
+      const result = document.getElementById("trackingResult");
+      try {
+        const orders = await TechZoneSupabase.rpc("track_store_order", {
+          p_order_id:orderId,
+          p_tracking_token:trackingToken
+        });
+        if (!Array.isArray(orders) || !orders.length) {
+          throw new Error("رقم الطلب أو رمز المتابعة غير صحيح.");
+        }
+        const order = orders[0];
+        result.hidden = false;
+        document.getElementById("trackingStatus").textContent = `حالة الطلب: ${order.status}`;
+        document.getElementById("trackingOrderSummary").textContent =
+          `الطلب ${order.order_id} — الإجمالي ${currency(Number(order.total))} — آخر تحديث ${new Date(order.updated_at).toLocaleString("ar-EG")}`;
+        document.getElementById("cancelTrackedOrder").hidden = !order.can_cancel;
+        activeTrackingCredentials = {orderId, trackingToken};
+        return order;
+      } catch (error) {
+        console.error("Could not retrieve order status.", error);
+        result.hidden = false;
+        document.getElementById("trackingStatus").textContent = error.message.includes("غير صحيح")
+          ? error.message
+          : "تعذر الاتصال بخدمة متابعة الطلب. حاول مرة أخرى.";
+        document.getElementById("trackingOrderSummary").textContent = "";
+        document.getElementById("cancelTrackedOrder").hidden = true;
+        throw error;
+      }
     }
 
     function openCheckout() {
       checkoutReturnToCart = overlay.classList.contains("open");
       if (checkoutReturnToCart) setCartOpen(false);
-      renderCheckoutSummary();
       document.getElementById("checkoutForm").reset();
+      renderCheckoutSummary();
       document.getElementById("paymentDetails").hidden = true;
+      document.getElementById("codPaymentInstructions").hidden = true;
       document.getElementById("paymentReferenceField").hidden = true;
       document.getElementById("paymentReference").required = false;
       document.getElementById("checkoutMessage").hidden = true;
+      document.getElementById("whatsappOrderLink").hidden = true;
+      document.getElementById("submitOrderButton").textContent = "تأكيد الطلب";
+      document.getElementById("checkoutNote").textContent = "بعد التسجيل سيظهر رقم ورمز متابعة الطلب.";
       checkoutOverlay.classList.add("open");
       checkoutOverlay.setAttribute("aria-hidden", "false");
       document.body.style.overflow = "hidden";
@@ -970,42 +1100,62 @@
     });
     document.getElementById("closeCheckout").addEventListener("click", closeCheckout);
     document.getElementById("cancelCheckout").addEventListener("click", closeCheckout);
+    document.getElementById("customerGovernorate").addEventListener("change", renderCheckoutSummary);
     document.getElementById("paymentMethod").addEventListener("change", event => {
       const details = document.getElementById("paymentDetails");
       const title = document.getElementById("paymentDestinationTitle");
       const destination = document.getElementById("paymentDestination");
+      const codInstructions = document.getElementById("codPaymentInstructions");
       const referenceField = document.getElementById("paymentReferenceField");
       const referenceInput = document.getElementById("paymentReference");
+      const submitButton = document.getElementById("submitOrderButton");
       if (event.target.value === "wallet") {
         title.textContent = "رقم المحفظة الإلكترونية:";
         destination.textContent = settings.walletNumber || "لم يُضف رقم المحفظة بعد";
         details.hidden = false;
+        codInstructions.hidden = true;
         referenceField.hidden = false;
         referenceInput.required = true;
+        submitButton.textContent = "تأكيد الطلب";
+        document.getElementById("checkoutNote").textContent = "سيتم تسجيل الطلب لدى المتجر، وستحصل على رقم ورمز لمتابعة حالته.";
       } else if (event.target.value === "cod") {
-        details.hidden = true;
+        title.textContent = "حوّل رسوم الشحن فقط مقدمًا إلى:";
+        updateCodPaymentInfo();
+        details.hidden = false;
+        codInstructions.hidden = false;
         referenceField.hidden = true;
         referenceInput.required = false;
         referenceInput.value = "";
+        submitButton.textContent = "تأكيد الطلب وإرسال الإيصال عبر واتساب";
+        document.getElementById("checkoutNote").textContent = "بعد التسجيل سيظهر رقم ورمز متابعة الطلب، ويمكنك إرسال صورة إيصال الشحن عبر واتساب.";
       } else {
         details.hidden = true;
+        codInstructions.hidden = true;
         referenceField.hidden = true;
         referenceInput.required = false;
+        submitButton.textContent = "تأكيد الطلب";
+        document.getElementById("checkoutNote").textContent = "بعد التسجيل سيظهر رقم ورمز متابعة الطلب.";
       }
     });
     checkoutOverlay.addEventListener("click", event => {
       if (event.target === checkoutOverlay) closeCheckout();
     });
-    document.getElementById("checkoutForm").addEventListener("submit", event => {
+    document.getElementById("checkoutForm").addEventListener("submit", async event => {
       event.preventDefault();
       const form = event.currentTarget;
+      if ([...cart.keys()].some(id => products.find(product => product.id === id)?.available === false)) {
+        const message = document.getElementById("checkoutMessage");
+        message.textContent = "تحتوي السلة على منتج غير متوفر. أزله قبل إتمام الطلب.";
+        message.hidden = false;
+        return;
+      }
       if (!form.checkValidity()) {
         form.reportValidity();
         return;
       }
       const message = document.getElementById("checkoutMessage");
       const method = document.getElementById("paymentMethod").value;
-      const methodName = method === "cod" ? "الدفع عند الاستلام" : "محفظة إلكترونية";
+      const methodName = method === "cod" ? "الدفع عند الاستلام (بعد تحويل الشحن)" : "محفظة إلكترونية";
       const reference = method === "wallet"
         ? document.getElementById("paymentReference").value.trim()
         : "";
@@ -1019,10 +1169,11 @@
         };
       });
       const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-      const shippingFee = Math.max(0, Number(settings.shippingFee) || 0);
+      const shippingFee = getShippingFee(document.getElementById("customerGovernorate").value);
       const total = subtotal + shippingFee;
+      const trackingToken = TechZoneSupabase.createTrackingToken();
       const order = {
-        id: `TZ-${Date.now().toString().slice(-8)}`,
+        id: `TZ-${Date.now().toString(36).toUpperCase()}-${trackingToken.slice(0, 8).toUpperCase()}`,
         createdAt: new Date().toLocaleString("ar-EG"),
         status: "جديد",
         customer: {
@@ -1032,36 +1183,121 @@
           address: document.getElementById("customerAddress").value.trim(),
           governorate: document.getElementById("customerGovernorate").value
         },
-        payment: { method, methodName, reference },
+        payment: {
+          method,
+          methodName,
+          reference,
+          ...(method === "cod" ? {transferAmount:shippingFee, transferPhone:codTransferPhone} : {})
+        },
         items,
         shippingFee,
         total
       };
       try {
-        const stored = JSON.parse(localStorage.getItem(storageKey) || "{}");
-        stored.orders = Array.isArray(stored.orders) ? stored.orders : [];
-        stored.orders.push(order);
-        localStorage.setItem(storageKey, JSON.stringify(stored));
-        if ("BroadcastChannel" in window) {
-          const channel = new BroadcastChannel("tech-zone-store");
-          channel.postMessage({ type: "catalog-updated", catalog: stored });
-          channel.close();
-        }
+        const trackingTokenHash = await TechZoneSupabase.hashTrackingToken(trackingToken);
+        await TechZoneSupabase.request("store_orders", {
+          method:"POST",
+          body:{
+            order_id:order.id,
+            tracking_token_hash:trackingTokenHash,
+            status:order.status,
+            customer:order.customer,
+            payment:order.payment,
+            items:order.items,
+            shipping_fee:shippingFee,
+            total
+          },
+          prefer:"return=minimal"
+        });
       } catch (error) {
-        console.error("Could not save the new order.", error);
-        message.textContent = "تعذر حفظ الطلب. تحقق من مساحة التخزين وحاول مرة أخرى.";
+        console.error("Could not submit the order to Supabase.", error);
+        message.textContent = `تعذر تسجيل الطلب. ${error.message}`;
         message.hidden = false;
         return;
       }
-      if (method === "cod") {
-        message.textContent = "تم تسجيل الطلب والدفع سيكون عند الاستلام.";
-      } else {
-        message.textContent = `تم تسجيل الطلب طريقة الدفع: محفظة إلكترونية، رقم مرجع التحويل: ${reference}. سيحتاج المتجر إلى تأكيد الإيصال قبل تجهيز الطلب.`;
+      try {
+        rememberTrackingOrder(order.id, trackingToken);
+        renderSavedTrackingOrders();
+      } catch (error) {
+        console.error("Could not save the local tracking shortcut.", error);
       }
+      document.getElementById("trackingOrderId").value = order.id;
+      document.getElementById("trackingToken").value = trackingToken;
+      message.textContent = `تم تسجيل الطلب ${order.id}. رمز المتابعة: ${trackingToken}. احتفظ به لمتابعة الحالة أو الإلغاء من قسم متابعة الطلب.`;
       message.hidden = false;
+      trackCustomerOrder(order.id, trackingToken).catch(() => {});
+      checkoutReturnToCart = false;
+      if (method === "cod") {
+        const whatsappMessage = [
+          `طلب جديد ${order.id}`,
+          `الاسم: ${order.customer.name}`,
+          `الهاتف: ${order.customer.phone}`,
+          `البريد: ${order.customer.email}`,
+          `المحافظة: ${order.customer.governorate}`,
+          `العنوان: ${order.customer.address}`,
+          "المنتجات:",
+          ...order.items.map(item => `- ${item.name} × ${item.quantity}: ${currency(item.price * item.quantity)}`),
+          `رسوم الشحن المحوّلة مقدمًا: ${currency(shippingFee)}`,
+          `رقم التحويل: ${codTransferPhone}`,
+          `المتبقي عند الاستلام: ${currency(subtotal)}`,
+          `إجمالي الطلب: ${currency(total)}`,
+          "سأرفق صورة إيصال تحويل الشحن هنا."
+        ].join("\n");
+        const whatsappUrl = `https://wa.me/20${codTransferPhone.slice(1)}?text=${encodeURIComponent(whatsappMessage)}`;
+        const whatsappLink = document.getElementById("whatsappOrderLink");
+        whatsappLink.href = whatsappUrl;
+        whatsappLink.hidden = false;
+        message.textContent += " استخدم رابط واتساب وأرفق صورة إيصال تحويل الشحن.";
+      }
       cart.clear();
       renderCart();
     });
+
+    document.getElementById("orderTrackingForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const orderId = document.getElementById("trackingOrderId").value.trim();
+      const trackingToken = document.getElementById("trackingToken").value.trim();
+      trackCustomerOrder(orderId, trackingToken).catch(() => {});
+    });
+
+    document.getElementById("savedTrackingOrders").addEventListener("click", event => {
+      const button = event.target.closest("[data-saved-order]");
+      if (!button) return;
+      const order = savedTrackingOrders().find(item => item.orderId === button.dataset.savedOrder);
+      if (!order) return;
+      document.getElementById("trackingOrderId").value = order.orderId;
+      document.getElementById("trackingToken").value = order.trackingToken;
+      trackCustomerOrder(order.orderId, order.trackingToken).catch(() => {});
+    });
+
+    document.getElementById("cancelTrackedOrder").addEventListener("click", async () => {
+      if (!activeTrackingCredentials || !window.confirm("هل تريد إلغاء هذا الطلب؟")) return;
+      const button = document.getElementById("cancelTrackedOrder");
+      button.disabled = true;
+      try {
+        const cancelled = await TechZoneSupabase.rpc("cancel_store_order", {
+          p_order_id:activeTrackingCredentials.orderId,
+          p_tracking_token:activeTrackingCredentials.trackingToken
+        });
+        if (!cancelled) {
+          await trackCustomerOrder(activeTrackingCredentials.orderId, activeTrackingCredentials.trackingToken);
+          showToast("لا يمكن إلغاء الطلب بعد دخوله مرحلة الشحن");
+          return;
+        }
+        await trackCustomerOrder(activeTrackingCredentials.orderId, activeTrackingCredentials.trackingToken);
+        showToast("تم إلغاء الطلب");
+      } catch (error) {
+        console.error("Could not cancel the order.", error);
+        showToast("تعذر إلغاء الطلب. حاول مرة أخرى.");
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    setInterval(() => {
+      if (!activeTrackingCredentials || document.hidden) return;
+      trackCustomerOrder(activeTrackingCredentials.orderId, activeTrackingCredentials.trackingToken).catch(() => {});
+    }, 30000);
 
     document.getElementById("openCart").addEventListener("click", () => setCartOpen(true));
     document.getElementById("closeCart").addEventListener("click", () => setCartOpen(false));
@@ -1109,6 +1345,11 @@
     renderCategories();
     renderProducts();
     renderCart();
+    renderSavedTrackingOrders();
+    const lastTrackedOrder = savedTrackingOrders()[0];
+    if (lastTrackedOrder) {
+      trackCustomerOrder(lastTrackedOrder.orderId, lastTrackedOrder.trackingToken).catch(() => {});
+    }
 
     window.addEventListener("storage", event => {
       if (event.key !== storageKey) return;

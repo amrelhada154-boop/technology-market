@@ -16,6 +16,7 @@
   <style>
     :root { --bg:#090d18; --panel:#111827; --line:rgba(255,255,255,.09); --text:#f5f7fb; --muted:#9aa6ba; --blue:#4d8dff; }
     * { box-sizing:border-box; }
+    [hidden] { display:none !important; }
     body { margin:0; background:var(--bg); color:var(--text); font-family:"Cairo",Tahoma,sans-serif; }
     a { color:inherit; text-decoration:none; }
     .topbar { height:72px; display:flex; align-items:center; justify-content:space-between; padding:0 28px; border-bottom:1px solid var(--line); background:#0d1320; }
@@ -41,12 +42,15 @@
     .product-row img { width:54px; height:54px; border-radius:8px; object-fit:cover; }
     .product-row strong { display:block; font-size:12px; }
     .product-row small { color:var(--muted); font-size:11px; }
+    .product-availability { min-height:34px; margin-top:5px; padding:5px 8px; font-size:11px; }
     .delete { width:36px; height:36px; border:1px solid rgba(237,130,144,.25); border-radius:9px; background:rgba(237,130,144,.08); color:#f0a1aa; cursor:pointer; }
     .tabs { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-bottom:12px; }
     .tab { padding:9px 7px; border:1px solid var(--line); border-radius:9px; background:#0e1523; color:#bdc8d8; cursor:pointer; font-size:12px; }
     .tab.active { border-color:rgba(77,141,255,.6); background:rgba(77,141,255,.14); color:white; }
     .panel { display:none; }
     .panel.active { display:grid; }
+    .shipping-rates { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .shipping-rates label { min-width:0; }
     .category-list { display:flex; flex-wrap:wrap; gap:8px; }
     .category-chip { display:flex; align-items:center; gap:7px; padding:7px 9px 7px 12px; border:1px solid var(--line); border-radius:20px; background:#0e1523; font-size:12px; }
     .category-chip button { width:24px; height:24px; border:0; border-radius:50%; background:rgba(237,130,144,.12); color:#f0a1aa; cursor:pointer; }
@@ -85,6 +89,12 @@
           <label>القسم<select id="productCategory" required></select></label>
           <label>السعر بالجنيه المصري<input id="productPrice" type="number" min="1" step="1" required></label>
           <label>السعر قبل الخصم (اختياري)<input id="productOldPrice" type="number" min="1" step="1"></label>
+          <label>حالة التوفر
+            <select id="productAvailability" required>
+              <option value="available">متوفر</option>
+              <option value="unavailable">غير متوفر</option>
+            </select>
+          </label>
           <label>صور المنتج (اختياري)
             <input id="productImages" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
             <span class="hint">اختر حتى 5 صور، بحد أقصى 1 ميجابايت للصورة و2 ميجابايت للمجموع.</span>
@@ -115,12 +125,27 @@
           <label>نبذة أسفل الموقع<textarea id="settingFooterText" rows="3" maxlength="300"></textarea></label>
           <label>بيانات التواصل<input id="settingContactText" maxlength="160"></label>
           <label>رقم المحفظة الإلكترونية<input id="settingWalletNumber" maxlength="30" placeholder="01xxxxxxxxx"></label>
-          <label>سعر الشحن بالجنيه المصري<input id="settingShippingFee" type="number" min="0" step="1" placeholder="0"></label>
+          <label>سعر الشحن الافتراضي بالجنيه المصري<input id="settingShippingFee" type="number" min="0" step="1" placeholder="0"><span class="hint">يُستخدم في السلة، وكقيمة افتراضية لأي محافظة بدون سعر محدد.</span></label>
+          <div>
+            <strong>سعر الشحن لكل محافظة</strong>
+            <div class="shipping-rates" id="shippingRates"></div>
+          </div>
           <button class="primary" type="submit">حفظ وإظهار التعديلات للعميل</button>
         </form>
 
         <div class="panel" id="ordersPanel">
-          <div class="order-list" id="orderList"></div>
+          <div id="ordersAuthPanel">
+            <p class="hint">سجّل الدخول ببريد مدير المتجر لمراجعة الطلبات وتحديث حالتها.</p>
+            <p class="hint">للإعداد الأول: نفّذ ملف <strong>supabase-schema.sql</strong> في Supabase SQL Editor، ثم أنشئ حساب المدير من Authentication → Users بنفس البريد المحدد.</p>
+            <form id="adminLoginForm">
+              <label>بريد مدير المتجر<input id="adminLoginEmail" type="email" readonly></label>
+              <label>كلمة المرور<input id="adminLoginPassword" type="password" autocomplete="current-password" required></label>
+              <button class="primary" type="submit">دخول إلى الطلبات</button>
+            </form>
+            <p class="hint" id="ordersAuthMessage" role="status"></p>
+          </div>
+          <button class="store-link" id="adminLogout" type="button" hidden>تسجيل الخروج</button>
+          <div class="order-list" id="orderList" hidden></div>
         </div>
       </section>
     </aside>
@@ -144,6 +169,8 @@
   </main>
   <div class="toast" id="toast" role="status"></div>
 
+  <script src="supabase-config.js"></script>
+  <script src="supabase-client.js"></script>
   <script>
     const storageKey = "techzone-store-catalog-v1";
     const defaultProducts = [
@@ -169,7 +196,16 @@
       walletNumber:"",
       shippingFee:0
     };
+    const governorates = [
+      "القاهرة","الجيزة","الإسكندرية","القليوبية","الدقهلية","الشرقية","الغربية","المنوفية",
+      "البحيرة","كفر الشيخ","دمياط","بورسعيد","الإسماعيلية","السويس","شمال سيناء","جنوب سيناء",
+      "بني سويف","الفيوم","المنيا","أسيوط","سوهاج","قنا","الأقصر","أسوان","البحر الأحمر",
+      "الوادي الجديد","مطروح"
+    ];
     let catalog = {products:defaultProducts, categories:["لابتوبات","شاشات","إكسسوارات","كمبيوتر"], company:{name:"تك زون",logo:""}, settings:defaultSettings};
+    let remoteOrders = [];
+    let adminAccessToken = sessionStorage.getItem("techzone-admin-access-token") || "";
+    const orderStatuses = ["جديد","تم تأكيد الطلب","جاري تجهيز الطلب","الطلب في الشحن","تم التسليم","ملغي"];
 
     try {
       const saved = localStorage.getItem(storageKey);
@@ -219,35 +255,85 @@
 
     function renderOrders() {
       const orderList = document.getElementById("orderList");
-      if (!catalog.orders.length) {
+      const authPanel = document.getElementById("ordersAuthPanel");
+      const logoutButton = document.getElementById("adminLogout");
+      authPanel.hidden = Boolean(adminAccessToken);
+      logoutButton.hidden = !adminAccessToken;
+      orderList.hidden = !adminAccessToken;
+      if (!adminAccessToken) return;
+      const orders = [
+        ...remoteOrders.map(order => ({...order, source:"remote"})),
+        ...catalog.orders.map(order => ({...order, source:"local"}))
+      ].sort((a, b) => new Date(b.created_at || b.createdAt || 0) - new Date(a.created_at || a.createdAt || 0));
+      if (!orders.length) {
         orderList.innerHTML = '<div class="hint">لا توجد طلبات حاليًا.</div>';
         return;
       }
-      orderList.innerHTML = [...catalog.orders].reverse().map(order => `
-        <article class="order-card" data-order="${escapeHtml(order.id)}">
+      orderList.innerHTML = orders.map(order => {
+        const orderId = order.order_id || order.id;
+        const statusAliases = {"تم التأكيد":"تم تأكيد الطلب","قيد التجهيز":"جاري تجهيز الطلب","تم الإرسال":"الطلب في الشحن"};
+        const status = statusAliases[order.status] || order.status;
+        const customer = order.customer || {};
+        const payment = order.payment || {};
+        const items = Array.isArray(order.items) ? order.items : [];
+        const shippingFee = order.shipping_fee ?? order.shippingFee ?? 0;
+        return `
+        <article class="order-card" data-order="${escapeHtml(orderId)}">
           <header>
-            <strong>طلب رقم ${escapeHtml(order.id)}</strong>
-            <select class="checkout-input order-status" data-order-status="${escapeHtml(order.id)}" aria-label="حالة الطلب">
-              ${["جديد","قيد التجهيز","تم التأكيد","تم الإرسال","ملغي"].map(status =>
-                `<option ${status === order.status ? "selected" : ""}>${status}</option>`
+            <strong>طلب رقم ${escapeHtml(orderId)}</strong>
+            <select class="checkout-input order-status" data-order-status="${escapeHtml(orderId)}" data-order-source="${order.source}" aria-label="حالة الطلب">
+              ${orderStatuses.map(option =>
+                `<option ${option === status ? "selected" : ""}>${option}</option>`
               ).join("")}
             </select>
           </header>
           <div class="order-meta">
-            <span>العميل: ${escapeHtml(order.customer.name)}</span>
-            <span>الهاتف: ${escapeHtml(order.customer.phone)}</span>
-            <span>البريد: ${escapeHtml(order.customer.email)}</span>
-            <span>المحافظة: ${escapeHtml(order.customer.governorate)}</span>
-            <span>العنوان: ${escapeHtml(order.customer.address)}</span>
-            <span>الدفع: ${escapeHtml(order.payment.methodName)}${order.payment.reference ? ` — المرجع: ${escapeHtml(order.payment.reference)}` : ""}</span>
-            <span>التاريخ: ${escapeHtml(order.createdAt)}</span>
-            <span>الشحن: ${currency(Number(order.shippingFee) || 0)}</span>
+            <span>العميل: ${escapeHtml(customer.name || "")}</span>
+            <span>الهاتف: ${escapeHtml(customer.phone || "")}</span>
+            <span>البريد: ${escapeHtml(customer.email || "")}</span>
+            <span>المحافظة: ${escapeHtml(customer.governorate || "")}</span>
+            <span>العنوان: ${escapeHtml(customer.address || "")}</span>
+            <span>الدفع: ${escapeHtml(payment.methodName || payment.method || "")}${payment.reference ? ` — المرجع: ${escapeHtml(payment.reference)}` : ""}</span>
+            ${payment.transferAmount !== undefined ? `<span>الشحن المحوّل مقدمًا: ${currency(payment.transferAmount)} إلى ${escapeHtml(payment.transferPhone)}</span>` : ""}
+            <span>التاريخ: ${escapeHtml(order.created_at || order.createdAt || "")}</span>
+            <span>الشحن: ${currency(Number(shippingFee) || 0)}</span>
             <strong>الإجمالي: ${currency(order.total)}</strong>
           </div>
-          <div class="order-items">${order.items.map(item =>
+          <div class="order-items">${items.map(item =>
             `<div>${escapeHtml(item.name)} × ${item.quantity} — ${currency(item.price * item.quantity)}</div>`
           ).join("")}</div>
-        </article>`).join("");
+        </article>`;
+      }).join("");
+    }
+
+    function updateOrderCount() {
+      const orders = [...remoteOrders, ...catalog.orders];
+      document.getElementById("orderCount").textContent = orders.filter(order => order.status === "جديد").length;
+    }
+
+    async function refreshRemoteOrders() {
+      if (!adminAccessToken) return;
+      const message = document.getElementById("ordersAuthMessage");
+      try {
+        remoteOrders = await TechZoneSupabase.request(
+          "store_orders?select=order_id,status,customer,payment,items,shipping_fee,total,created_at,updated_at&order=created_at.desc",
+          {accessToken:adminAccessToken}
+        ) || [];
+        message.textContent = "";
+        renderOrders();
+        updateOrderCount();
+        return true;
+      } catch (error) {
+        console.error("Could not load remote orders.", error);
+        message.textContent = `تعذر تحميل الطلبات: ${error.message}`;
+        if (/401|403|JWT/i.test(error.message)) {
+          adminAccessToken = "";
+          sessionStorage.removeItem("techzone-admin-access-token");
+        }
+        renderOrders();
+        updateOrderCount();
+        return false;
+      }
     }
 
     function render() {
@@ -264,12 +350,22 @@
       document.getElementById("settingContactText").value = catalog.settings.contactText;
       document.getElementById("settingWalletNumber").value = catalog.settings.walletNumber || "";
       document.getElementById("settingShippingFee").value = catalog.settings.shippingFee ?? 0;
+      const shippingFees = catalog.settings.shippingFees && typeof catalog.settings.shippingFees === "object"
+        ? catalog.settings.shippingFees
+        : {};
+      document.getElementById("shippingRates").innerHTML = governorates.map(governorate => {
+        const fee = Object.prototype.hasOwnProperty.call(shippingFees, governorate)
+          ? shippingFees[governorate]
+          : catalog.settings.shippingFee ?? 0;
+        return `<label>${escapeHtml(governorate)}
+          <input type="number" min="0" step="1" required data-governorate-shipping="${escapeHtml(governorate)}" value="${escapeHtml(fee)}">
+        </label>`;
+      }).join("");
       document.getElementById("productCount").textContent = catalog.products.length;
       document.getElementById("categoryCount").textContent = catalog.categories.length;
       const average = catalog.products.length ? catalog.products.reduce((sum, product) => sum + Number(product.price), 0) / catalog.products.length : 0;
       document.getElementById("averagePrice").textContent = currency(Math.round(average));
-      const pendingOrders = catalog.orders.filter(order => order.status === "جديد").length;
-      document.getElementById("orderCount").textContent = pendingOrders;
+      updateOrderCount();
       renderOrders();
 
       document.getElementById("productCategory").innerHTML = catalog.categories.map(category =>
@@ -284,7 +380,14 @@
       document.getElementById("productList").innerHTML = catalog.products.length ? catalog.products.map(product => `
         <div class="product-row">
           <img src="${escapeHtml(imageUrl(Array.isArray(product.images) && product.images[0] ? product.images[0] : product.image))}" alt="">
-          <div><strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(product.category)} — ${currency(product.price)}</small></div>
+          <div>
+            <strong>${escapeHtml(product.name)}</strong>
+            <small>${escapeHtml(product.category)} — ${currency(product.price)}</small>
+            <select class="product-availability" data-product-availability="${product.id}" aria-label="حالة توفر ${escapeHtml(product.name)}">
+              <option value="available" ${product.available === false ? "" : "selected"}>متوفر</option>
+              <option value="unavailable" ${product.available === false ? "selected" : ""}>غير متوفر</option>
+            </select>
+          </div>
           <button class="delete" type="button" data-delete-product="${product.id}" aria-label="حذف ${escapeHtml(product.name)}">×</button>
         </div>`).join("") : '<div class="hint">لا توجد منتجات حاليًا.</div>';
     }
@@ -295,6 +398,43 @@
       tab.classList.add("active");
       document.getElementById(tab.dataset.panel).classList.add("active");
     }));
+
+    document.getElementById("adminLoginEmail").value = TechZoneSupabase.config.adminEmail || "";
+    document.getElementById("adminLoginForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const email = TechZoneSupabase.config.adminEmail;
+      const password = document.getElementById("adminLoginPassword").value;
+      const message = document.getElementById("ordersAuthMessage");
+      try {
+        const session = await TechZoneSupabase.signIn(email, password);
+        if (!session.user || session.user.email.toLowerCase() !== email.toLowerCase()) {
+          throw new Error("هذا الحساب غير مصرح له بإدارة الطلبات.");
+        }
+        adminAccessToken = session.access_token;
+        sessionStorage.setItem("techzone-admin-access-token", adminAccessToken);
+        document.getElementById("adminLoginPassword").value = "";
+        if (await refreshRemoteOrders()) {
+          toast("تم تسجيل الدخول وتحميل الطلبات");
+        } else {
+          adminAccessToken = "";
+          sessionStorage.removeItem("techzone-admin-access-token");
+          renderOrders();
+        }
+      } catch (error) {
+        console.error("Could not sign in to the order dashboard.", error);
+        message.textContent = `تعذر تسجيل الدخول: ${error.message}`;
+      }
+    });
+
+    document.getElementById("adminLogout").addEventListener("click", () => {
+      adminAccessToken = "";
+      remoteOrders = [];
+      sessionStorage.removeItem("techzone-admin-access-token");
+      document.getElementById("ordersAuthMessage").textContent = "";
+      renderOrders();
+      updateOrderCount();
+      toast("تم تسجيل الخروج");
+    });
 
     document.getElementById("categoryPanel").addEventListener("submit", event => {
       event.preventDefault();
@@ -316,6 +456,7 @@
       const price = Number(document.getElementById("productPrice").value);
       const oldPriceValue = document.getElementById("productOldPrice").value;
       const oldPrice = oldPriceValue ? Number(oldPriceValue) : null;
+      const available = document.getElementById("productAvailability").value === "available";
       const imageFiles = [...document.getElementById("productImages").files];
       const description = document.getElementById("productDescription").value.trim();
       if (!name || !category || !Number.isFinite(price) || price <= 0) return toast("تحقق من اسم المنتج والقسم والسعر");
@@ -342,7 +483,7 @@
       const productImage = images[0];
       catalog.products.push({
         id: catalog.products.reduce((maxId, product) => Math.max(maxId, Number(product.id) || 0), 0) + 1,
-        name, category, price, oldPrice, badge:"جديد", rating:"5.0", image:productImage, images, description
+        name, category, price, oldPrice, available, badge:"جديد", rating:"5.0", image:productImage, images, description
       });
       if (!save()) { catalog.products.pop(); return; }
       form.reset();
@@ -375,6 +516,10 @@
 
     document.getElementById("settingsPanel").addEventListener("submit", event => {
       event.preventDefault();
+      const shippingFees = {};
+      document.querySelectorAll("[data-governorate-shipping]").forEach(input => {
+        shippingFees[input.dataset.governorateShipping] = Math.max(0, Number(input.value) || 0);
+      });
       catalog.settings = {
         announcement: document.getElementById("settingAnnouncement").value.trim(),
         heroEyebrow: document.getElementById("settingHeroEyebrow").value.trim(),
@@ -386,7 +531,8 @@
         footerText: document.getElementById("settingFooterText").value.trim(),
         contactText: document.getElementById("settingContactText").value.trim(),
         walletNumber: document.getElementById("settingWalletNumber").value.trim(),
-        shippingFee: Math.max(0, Number(document.getElementById("settingShippingFee").value) || 0)
+        shippingFee: Math.max(0, Number(document.getElementById("settingShippingFee").value) || 0),
+        shippingFees
       };
       if (!catalog.settings.heroTitle) return toast("عنوان الصفحة الرئيسية مطلوب");
       if (!save()) return;
@@ -411,16 +557,63 @@
       if (save()) { render(); toast("تم حذف المنتج"); }
     });
 
-    document.getElementById("orderList").addEventListener("change", event => {
+    document.getElementById("productList").addEventListener("change", event => {
+      const select = event.target.closest("[data-product-availability]");
+      if (!select) return;
+      const product = catalog.products.find(item => Number(item.id) === Number(select.dataset.productAvailability));
+      if (!product) return;
+      const previousAvailability = product.available !== false;
+      product.available = select.value === "available";
+      if (!save()) {
+        product.available = previousAvailability;
+        render();
+        return;
+      }
+      render();
+      toast(product.available ? "تم تحديث المنتج إلى متوفر" : "تم تحديث المنتج إلى غير متوفر");
+    });
+
+    document.getElementById("orderList").addEventListener("change", async event => {
       const select = event.target.closest("[data-order-status]");
       if (!select) return;
-      const order = catalog.orders.find(item => String(item.id) === select.dataset.orderStatus);
-      if (!order) return;
-      order.status = select.value;
-      if (save()) {
-        render();
-        toast("تم تحديث حالة الطلب");
+      const orderId = select.dataset.orderStatus;
+      const status = select.value;
+      if (select.dataset.orderSource === "remote") {
+        const previousOrder = remoteOrders.find(item => item.order_id === orderId);
+        if (!previousOrder) return;
+        select.disabled = true;
+        try {
+          const updated = await TechZoneSupabase.request(`store_orders?order_id=eq.${encodeURIComponent(orderId)}`, {
+            method:"PATCH",
+            body:{status,updated_at:new Date().toISOString()},
+            accessToken:adminAccessToken,
+            prefer:"return=representation"
+          });
+          if (!Array.isArray(updated) || !updated.length) throw new Error("لم يتم تحديث حالة الطلب.");
+          previousOrder.status = status;
+          previousOrder.updated_at = updated[0].updated_at;
+          renderOrders();
+          updateOrderCount();
+          toast("تم تحديث حالة الطلب");
+        } catch (error) {
+          console.error("Could not update remote order status.", error);
+          toast(`تعذر تحديث حالة الطلب: ${error.message}`);
+          await refreshRemoteOrders();
+        }
+        return;
       }
+      const order = catalog.orders.find(item => String(item.id) === orderId);
+      if (!order) return;
+      const previousStatus = order.status;
+      order.status = status;
+      if (!save()) {
+        order.status = previousStatus;
+        renderOrders();
+        return;
+      }
+      renderOrders();
+      updateOrderCount();
+      toast("تم تحديث حالة الطلب");
     });
 
     window.addEventListener("storage", event => {
@@ -430,6 +623,7 @@
         if (Array.isArray(updated.products)) catalog = updated;
         catalog.orders ||= [];
         render();
+        if (adminAccessToken) refreshRemoteOrders();
       } catch (error) {
         console.error("Could not refresh admin catalog", error);
       }
