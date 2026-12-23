@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#090d18">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="تك زون">
-  <meta name="description" content="تك زون — وجهتك لأحدث أجهزة الكمبيوتر واللابتوب وإكسسوارات الألعاب بأسعار تنافسية.">
-  <title>تك زون | عالم الكمبيوتر بين يديك</title>
+  <meta name="apple-mobile-web-app-title" content="تكنولوجي ماركت">
+  <meta name="description" content="تكنولوجي ماركت — وجهتك لأحدث أجهزة الكمبيوتر واللابتوب وإكسسوارات الألعاب بأسعار تنافسية.">
+  <title>تكنولوجي ماركت | عالم الكمبيوتر بين يديك</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.svg">
@@ -459,9 +459,9 @@
   <div class="announcement" id="announcement">خصم يصل إلى <span>25%</span> على مختارات هذا الأسبوع — تسوّق الآن</div>
   <header>
     <div class="container nav">
-      <a class="brand" href="#" aria-label="تك زون - الصفحة الرئيسية">
-        <span class="brand-mark" aria-hidden="true">⌘</span>
-        <span class="brand-name">تك زون<small>TECH ZONE</small></span>
+      <a class="brand" href="#" aria-label="تكنولوجي ماركت - الصفحة الرئيسية">
+        <span class="brand-mark" aria-hidden="true"><img class="brand-logo" src="logo.jpeg" alt=""></span>
+        <span class="brand-name">تكنولوجي ماركت<small>Technology Market</small></span>
       </a>
       <nav class="nav-links" id="navLinks" aria-label="القائمة الرئيسية">
         <a href="#">الرئيسية</a>
@@ -503,7 +503,7 @@
 
     <section class="container catalog" id="products">
       <div class="section-heading">
-        <div><span class="section-kicker">اختيارات تك زون</span><h2 id="catalogTitle">تسوّق منتجاتنا</h2><p id="catalogDescription">أحدث الأجهزة والإكسسوارات لعالمك الرقمي</p></div>
+        <div><span class="section-kicker">اختيارات تكنولوجي ماركت</span><h2 id="catalogTitle">تسوّق منتجاتنا</h2><p id="catalogDescription">أحدث الأجهزة والإكسسوارات لعالمك الرقمي</p></div>
       </div>
       <div class="category-list" id="categoryList" aria-label="تصنيفات المنتجات"></div>
       <div class="product-grid" id="productGrid" aria-live="polite"></div>
@@ -537,13 +537,13 @@
   <footer id="contact">
     <div class="container footer-main">
       <div class="footer-about">
-        <a class="brand" href="#"><span class="brand-mark" aria-hidden="true">⌘</span><span class="brand-name">تك زون<small>TECH ZONE</small></span></a>
+        <a class="brand" href="#"><span class="brand-mark" aria-hidden="true"><img class="brand-logo" src="logo.jpeg" alt=""></span><span class="brand-name">تكنولوجي ماركت<small>Technology Market</small></span></a>
         <p>وجهتك لكل ما تحتاجه من أجهزة الكمبيوتر واللابتوب والإكسسوارات. تقنية مختارة، وتجربة تسوّق أسهل.</p>
       </div>
       <div class="footer-column"><h3>روابط سريعة</h3><a href="#products">المنتجات</a><a href="#offers">العروض</a><a href="#contact">من نحن</a></div>
       <div class="footer-column"><h3>تواصل معنا</h3><span>السبت – الخميس، 9 ص إلى 9 م</span><span>أضف رقم الهاتف أو واتساب المتجر هنا</span><span>يسعدنا خدمتك والإجابة عن استفساراتك</span></div>
     </div>
-    <div class="copyright">© <span id="year"></span> <span id="companyCopyright">تك زون</span>. جميع الحقوق محفوظة.</div>
+    <div class="copyright">© <span id="year"></span> <span id="companyCopyright">تكنولوجي ماركت</span>. جميع الحقوق محفوظة.</div>
   </footer>
 
   <div class="overlay" id="cartOverlay" aria-hidden="true">
@@ -671,7 +671,7 @@
     defaultProducts[0].image = "photo-1496181133206-80ce9b88a853";
     let products = defaultProducts;
     let categories = [...new Set(defaultProducts.map(product => product.category))];
-    let company = { name: "تك زون", logo: "" };
+    let company = { name: "تكنولوجي ماركت", logo: "logo.jpeg" };
     let settings = {
       announcement: "خصم يصل إلى 25% على مختارات هذا الأسبوع — تسوّق الآن",
       heroEyebrow: "كل احتياجاتك التقنية في مكان واحد",
@@ -735,9 +735,10 @@
           ...products.map(product => product.category).filter(category => typeof category === "string" && category.trim())
         ])];
         if (catalog.company && typeof catalog.company.name === "string" && catalog.company.name.trim()) {
+          const savedName = catalog.company.name.trim();
           company = {
-            name: catalog.company.name,
-            logo: typeof catalog.company.logo === "string" && catalog.company.logo.startsWith("data:image/") ? catalog.company.logo : ""
+            name: savedName === "تك زون" ? "تكنولوجي ماركت" : savedName,
+            logo: typeof catalog.company.logo === "string" && (catalog.company.logo.startsWith("data:image/") || catalog.company.logo === "logo.jpeg") ? catalog.company.logo : "logo.jpeg"
           };
         }
         if (catalog.settings && typeof catalog.settings === "object") {
@@ -778,7 +779,7 @@
         }
         const name = brandLink.querySelector(".brand-name");
         const wordmark = document.createElement("small");
-        wordmark.textContent = "TECH ZONE";
+        wordmark.textContent = "Technology Market";
         name.replaceChildren(document.createTextNode(company.name), wordmark);
       });
       document.getElementById("companyCopyright").textContent = company.name;

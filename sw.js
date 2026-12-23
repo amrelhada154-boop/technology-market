@@ -1,4 +1,4 @@
-const CACHE_NAME = "tech-zone-pwa-v13";
+const CACHE_NAME = "tech-zone-pwa-v14";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -6,7 +6,8 @@ const APP_SHELL = [
   "./supabase-config.js",
   "./supabase-client.js",
   "./manifest.webmanifest",
-  "./icon.svg"
+  "./icon.svg",
+  "./logo.jpeg"
 ];
 
 self.addEventListener("install", event => {
