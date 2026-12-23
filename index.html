@@ -200,49 +200,6 @@
     .add-button:disabled, .detail-add:disabled { opacity:.5; cursor:not-allowed; }
     .empty-state { grid-column: 1/-1; padding: 38px; text-align: center; color: var(--muted); }
     .catalog { margin-bottom: 83px; }
-    .management {
-      position: fixed; z-index: 51; top: 0; right: 0; width: min(590px, 100%); height: 100vh; height: 100dvh;
-      margin: 0; padding: 27px 24px; overflow-y: auto; border: 1px solid var(--line); border-radius: 0;
-      background: #0e1421; box-shadow: -18px 0 50px rgba(0,0,0,.32);
-      transform: translateX(105%); visibility: hidden; transition: transform .24s ease, visibility .24s;
-    }
-    .management.open { transform: translateX(0); visibility: visible; }
-    .manage-backdrop {
-      position: fixed; z-index: 50; inset: 0; background: rgba(0,0,0,.64);
-      opacity: 0; visibility: hidden; transition: opacity .24s, visibility .24s;
-    }
-    .manage-backdrop.open { opacity: 1; visibility: visible; }
-    .manage-trigger {
-      position: fixed; z-index: 45; top: 50%; right: 12px; transform: translateY(-50%);
-      width: 46px; height: 46px; display: grid; place-items: center;
-      border: 1px solid rgba(255,255,255,.16); border-radius: 14px;
-      background: linear-gradient(145deg, #4385f5, #5a69ed); color: white;
-      box-shadow: 0 8px 25px rgba(61,111,237,.3); cursor: pointer; font-size: 24px;
-    }
-    .manage-trigger:hover { transform: translateY(-50%) scale(1.05); }
-    .manage-heading-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
-    .manage-close {
-      width: 38px; height: 38px; flex: 0 0 auto; border: 1px solid var(--line); border-radius: 10px;
-      background: var(--panel); cursor: pointer; font-size: 21px;
-    }
-    .management-heading { margin-bottom: 22px; }
-    .management-heading h2 { margin: 4px 0; font-size: 25px; }
-    .management-heading p { margin: 0; color: var(--muted); font-size: 13px; }
-    .management-grid { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); gap: 18px; }
-    .management-card { padding: 20px; border: 1px solid var(--line); border-radius: 15px; background: rgba(8,13,24,.55); }
-    .brand-management-card { grid-column: 1 / -1; }
-    .branding-form { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
-    .management-card h3 { margin: 0 0 15px; font-size: 16px; }
-    .admin-form { display: grid; gap: 12px; }
-    .admin-field { display: grid; gap: 5px; color: #c4cede; font-size: 12px; font-weight: 700; }
-    .admin-input, .admin-select {
-      width: 100%; min-height: 43px; padding: 9px 12px; border: 1px solid var(--line);
-      border-radius: 10px; outline: none; background: #0e1523; color: var(--text); font: inherit;
-    }
-    .admin-input:focus, .admin-select:focus { border-color: rgba(77,141,255,.7); }
-    .admin-hint { color: var(--muted); font-size: 11px; font-weight: 400; }
-    .admin-submit { width: 100%; margin-top: 3px; }
-    .branding-form .admin-submit { grid-column: 1 / -1; }
     .brand-logo { width: 100%; height: 100%; display: block; object-fit: contain; padding: 4px; }
     .promo {
       position: relative; overflow: hidden; margin-bottom: 80px; padding: 36px 42px;
@@ -378,10 +335,6 @@
       .product-image { height: 230px; }
       .benefits { grid-template-columns: repeat(2, 1fr); margin-bottom: 60px; }
       .nav-links { gap: 15px; }
-      .management-grid { grid-template-columns: 1fr; }
-      .brand-management-card { grid-column: auto; }
-      .branding-form { grid-template-columns: 1fr; }
-      .branding-form .admin-submit { grid-column: auto; }
     }
     @media (max-width: 650px) {
       .container { width: min(100% - 28px, 520px); }
@@ -427,9 +380,6 @@
       .price { font-size: 14px; }
       .add-button { width: 35px; height: 35px; }
       .catalog { margin-bottom: 55px; }
-      .management { padding: 20px 15px; }
-      .manage-trigger { right: 8px; width: 42px; height: 42px; }
-      .management-card { padding: 15px; }
       .product-detail-overlay { padding: 12px; }
       .product-detail-modal { padding: 18px; max-height: calc(100dvh - 24px); }
       .detail-layout { grid-template-columns: 1fr; gap: 16px; }
@@ -469,7 +419,6 @@
         <a href="#offers">العروض</a>
         <a href="#orderTracking">متابعة الطلب</a>
         <a href="#contact">تواصل معنا</a>
-        <a href="admin.html">لوحة الإدارة</a>
       </nav>
       <div class="nav-actions">
         <button class="cart-button" id="openCart" aria-label="فتح سلة التسوق">🛒<span class="cart-count" id="cartCount">0</span></button>
