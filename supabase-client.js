@@ -60,6 +60,18 @@
     return parseResponse(response);
   }
 
+  async function getUser(accessToken) {
+    if (!baseUrl || !config.publicKey) throw new Error("إعداد اتصال Supabase غير مكتمل.");
+    const response = await fetch(`${baseUrl}/auth/v1/user`, {
+      headers: {
+        apikey: config.publicKey,
+        Authorization: `Bearer ${accessToken}`,
+        Accept: "application/json"
+      }
+    });
+    return parseResponse(response);
+  }
+
   function createTrackingToken() {
     const bytes = new Uint8Array(32);
     crypto.getRandomValues(bytes);
@@ -77,6 +89,7 @@
     request,
     rpc,
     signIn,
+    getUser,
     createTrackingToken,
     hashTrackingToken
   };

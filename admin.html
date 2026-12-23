@@ -20,9 +20,10 @@
     body { margin:0; background:var(--bg); color:var(--text); font-family:"Cairo",Tahoma,sans-serif; }
     a { color:inherit; text-decoration:none; }
     .topbar { height:72px; display:flex; align-items:center; justify-content:space-between; padding:0 28px; border-bottom:1px solid var(--line); background:#0d1320; }
+    .topbar-actions { display:flex; align-items:center; gap:10px; }
     .brand { display:flex; align-items:center; gap:10px; font-weight:800; }
     .brand-mark { width:40px; height:40px; display:grid; place-items:center; border-radius:12px; background:linear-gradient(145deg,var(--blue),#7055ef); }
-    .store-link { padding:9px 15px; border:1px solid var(--line); border-radius:10px; background:var(--panel); font-size:13px; }
+    .store-link { padding:9px 15px; border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--text); font:inherit; font-size:13px; cursor:pointer; }
     .layout { width:min(1180px,calc(100% - 32px)); margin:28px auto; display:grid; grid-template-columns:300px 1fr; gap:18px; }
     .card { border:1px solid var(--line); border-radius:16px; background:var(--panel); padding:20px; }
     .card h2 { margin:0 0 16px; font-size:18px; }
@@ -63,13 +64,34 @@
     .order-status { width:150px; min-height:38px; }
     .toast { position:fixed; right:50%; bottom:20px; transform:translate(50%,20px); padding:11px 18px; border:1px solid var(--line); border-radius:11px; background:#1a2639; opacity:0; transition:.2s; }
     .toast.show { transform:translate(50%,0); opacity:1; }
+    .auth-screen { min-height:100vh; display:grid; place-items:center; padding:24px; background:radial-gradient(ellipse at 50% 20%,rgba(77,141,255,.13),transparent 55%); }
+    .auth-card { width:min(420px,100%); }
+    .auth-card h1 { margin:0; font-size:23px; }
+    .auth-card p { margin:0 0 8px; color:var(--muted); font-size:13px; }
+    .auth-message { min-height:20px; color:#ffb1b8 !important; }
     @media (max-width:850px) { .layout { grid-template-columns:1fr; } .stats { grid-template-columns:1fr; } }
   </style>
 </head>
 <body>
+  <section class="auth-screen" id="adminLoginView">
+    <form class="card auth-card" id="adminAccessForm">
+      <h1>تسجيل الدخول إلى لوحة الإدارة</h1>
+      <p>أدخل كلمة مرور حساب مدير المتجر للمتابعة.</p>
+      <label>بريد مدير المتجر<input id="adminAccessEmail" type="email" readonly></label>
+      <label>كلمة المرور<input id="adminAccessPassword" type="password" autocomplete="current-password" required></label>
+      <span class="hint">إذا لم يكن للحساب كلمة مرور، عيّنها من حساب مدير المتجر في Supabase Authentication.</span>
+      <button class="primary" id="adminAccessSubmit" type="submit">دخول إلى لوحة الإدارة</button>
+      <p class="auth-message" id="adminAccessMessage" role="alert"></p>
+    </form>
+  </section>
+
+  <div id="adminApp" hidden>
   <header class="topbar">
     <div class="brand"><span class="brand-mark"><img src="logo.jpeg" style="width:100%;height:100%;object-fit:contain;border-radius:10px" alt=""></span><span id="adminBrandName">تكنولوجي ماركت</span></div>
-    <a class="store-link" href="index.html">عرض واجهة العميل ←</a>
+    <div class="topbar-actions">
+      <button class="store-link" id="adminLogout" type="button" hidden>تسجيل الخروج</button>
+      <a class="store-link" href="index.html">عرض واجهة العميل ←</a>
+    </div>
   </header>
 
   <main class="layout">
@@ -134,17 +156,7 @@
         </form>
 
         <div class="panel" id="ordersPanel">
-          <div id="ordersAuthPanel">
-            <p class="hint">سجّل الدخول ببريد مدير المتجر لمراجعة الطلبات وتحديث حالتها.</p>
-            <p class="hint">للإعداد الأول: نفّذ ملف <strong>supabase-schema.sql</strong> في Supabase SQL Editor، ثم أنشئ حساب المدير من Authentication → Users بنفس البريد المحدد.</p>
-            <form id="adminLoginForm">
-              <label>بريد مدير المتجر<input id="adminLoginEmail" type="email" readonly></label>
-              <label>كلمة المرور<input id="adminLoginPassword" type="password" autocomplete="current-password" required></label>
-              <button class="primary" type="submit">دخول إلى الطلبات</button>
-            </form>
-            <p class="hint" id="ordersAuthMessage" role="status"></p>
-          </div>
-          <button class="store-link" id="adminLogout" type="button" hidden>تسجيل الخروج</button>
+          <p class="hint" id="ordersAuthMessage" role="status"></p>
           <div class="order-list" id="orderList" hidden></div>
         </div>
       </section>
@@ -168,6 +180,7 @@
     </section>
   </main>
   <div class="toast" id="toast" role="status"></div>
+  </div>
 
   <script src="supabase-config.js"></script>
   <script src="supabase-client.js"></script>
@@ -204,7 +217,7 @@
     ];
     let catalog = {products:defaultProducts, categories:["لابتوبات","شاشات","إكسسوارات","كمبيوتر"], company:{name:"تكنولوجي ماركت",logo:"logo.jpeg"}, settings:defaultSettings};
     let remoteOrders = [];
-    let adminAccessToken = sessionStorage.getItem("techzone-admin-access-token") || "";
+    let adminAccessToken = "";
     const orderStatuses = ["جديد","تم تأكيد الطلب","جاري تجهيز الطلب","الطلب في الشحن","تم التسليم","ملغي"];
 
     try {
@@ -257,9 +270,7 @@
 
     function renderOrders() {
       const orderList = document.getElementById("orderList");
-      const authPanel = document.getElementById("ordersAuthPanel");
       const logoutButton = document.getElementById("adminLogout");
-      authPanel.hidden = Boolean(adminAccessToken);
       logoutButton.hidden = !adminAccessToken;
       orderList.hidden = !adminAccessToken;
       if (!adminAccessToken) return;
@@ -328,9 +339,8 @@
       } catch (error) {
         console.error("Could not load remote orders.", error);
         message.textContent = `تعذر تحميل الطلبات: ${error.message}`;
-        if (/401|403|JWT/i.test(error.message)) {
-          adminAccessToken = "";
-          sessionStorage.removeItem("techzone-admin-access-token");
+        if (/401|JWT/i.test(error.message)) {
+          lockAdmin("انتهت جلسة الدخول. سجّل الدخول مرة أخرى.");
         }
         renderOrders();
         updateOrderCount();
@@ -401,41 +411,59 @@
       document.getElementById(tab.dataset.panel).classList.add("active");
     }));
 
-    document.getElementById("adminLoginEmail").value = TechZoneSupabase.config.adminEmail || "";
-    document.getElementById("adminLoginForm").addEventListener("submit", async event => {
+    function showAdmin(accessToken) {
+      adminAccessToken = accessToken;
+      sessionStorage.setItem("techzone-admin-access-token", accessToken);
+      document.getElementById("adminLoginView").hidden = true;
+      document.getElementById("adminApp").hidden = false;
+      document.getElementById("adminAccessPassword").value = "";
+      render();
+      refreshRemoteOrders();
+    }
+
+    function lockAdmin(message) {
+      adminAccessToken = "";
+      remoteOrders = [];
+      sessionStorage.removeItem("techzone-admin-access-token");
+      document.getElementById("adminApp").hidden = true;
+      document.getElementById("adminLoginView").hidden = false;
+      document.getElementById("adminAccessPassword").value = "";
+      if (message) document.getElementById("adminAccessMessage").textContent = message;
+    }
+
+    async function verifyAdminUser(user) {
+      const adminEmail = TechZoneSupabase.config.adminEmail || "";
+      if (!user || typeof user.email !== "string" || user.email.toLowerCase() !== adminEmail.toLowerCase()) {
+        throw new Error("هذا الحساب غير مصرح له بإدارة المتجر.");
+      }
+    }
+
+    document.getElementById("adminAccessEmail").value = TechZoneSupabase.config.adminEmail || "";
+    document.getElementById("adminAccessForm").addEventListener("submit", async event => {
       event.preventDefault();
       const email = TechZoneSupabase.config.adminEmail;
-      const password = document.getElementById("adminLoginPassword").value;
-      const message = document.getElementById("ordersAuthMessage");
+      const password = document.getElementById("adminAccessPassword").value;
+      const message = document.getElementById("adminAccessMessage");
+      const submit = document.getElementById("adminAccessSubmit");
+      submit.disabled = true;
+      message.textContent = "";
       try {
         const session = await TechZoneSupabase.signIn(email, password);
-        if (!session.user || session.user.email.toLowerCase() !== email.toLowerCase()) {
-          throw new Error("هذا الحساب غير مصرح له بإدارة الطلبات.");
-        }
-        adminAccessToken = session.access_token;
-        sessionStorage.setItem("techzone-admin-access-token", adminAccessToken);
-        document.getElementById("adminLoginPassword").value = "";
-        if (await refreshRemoteOrders()) {
-          toast("تم تسجيل الدخول وتحميل الطلبات");
-        } else {
-          adminAccessToken = "";
-          sessionStorage.removeItem("techzone-admin-access-token");
-          renderOrders();
-        }
+        await verifyAdminUser(session.user);
+        if (!session.access_token) throw new Error("تعذر إنشاء جلسة دخول صالحة.");
+        showAdmin(session.access_token);
       } catch (error) {
-        console.error("Could not sign in to the order dashboard.", error);
+        console.error("Could not sign in to the admin dashboard.", error);
         message.textContent = `تعذر تسجيل الدخول: ${error.message}`;
+      } finally {
+        submit.disabled = false;
       }
     });
 
     document.getElementById("adminLogout").addEventListener("click", () => {
-      adminAccessToken = "";
-      remoteOrders = [];
-      sessionStorage.removeItem("techzone-admin-access-token");
       document.getElementById("ordersAuthMessage").textContent = "";
-      renderOrders();
-      updateOrderCount();
-      toast("تم تسجيل الخروج");
+      document.getElementById("adminAccessMessage").textContent = "تم تسجيل الخروج.";
+      lockAdmin();
     });
 
     document.getElementById("categoryPanel").addEventListener("submit", event => {
@@ -641,7 +669,20 @@
       });
     }
 
-    render();
+    async function initializeAdmin() {
+      const token = sessionStorage.getItem("techzone-admin-access-token");
+      if (!token) return;
+      try {
+        const user = await TechZoneSupabase.getUser(token);
+        await verifyAdminUser(user);
+        showAdmin(token);
+      } catch (error) {
+        console.error("Could not restore the admin session.", error);
+        lockAdmin("تعذر استعادة جلسة الدخول. سجّل الدخول مرة أخرى.");
+      }
+    }
+
+    initializeAdmin();
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
