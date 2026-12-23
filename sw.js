@@ -1,4 +1,4 @@
-const CACHE_NAME = "tech-zone-pwa-v12";
+const CACHE_NAME = "tech-zone-pwa-v13";
 const APP_SHELL = [
   "./",
   "./index.html",
